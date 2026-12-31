@@ -71,7 +71,13 @@ const insertDelimiter = (
   const delimiter = detectDelimiter(dataType);
   const wordList: string[] = [];
   for (const key in dictionary) {
-    wordList.push(dictionary[key as keyof OutputUserDictionary]);
+    const value = dictionary[key as keyof OutputUserDictionary];
+    // macOS IMEの辞書では半角スペースを含む項目も引用符で囲む
+    wordList.push(
+      dataType === "CSV" && /[," ]/.test(value)
+        ? `"${value.replace(/"/g, '""')}"`
+        : value,
+    );
     wordList.push(delimiter);
   }
   wordList.pop();
