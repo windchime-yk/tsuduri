@@ -1,6 +1,7 @@
 import { describe, it } from "@std/testing/bdd";
 import { expect } from "@std/expect";
 import { join } from "@std/path";
+import { parse } from "@std/csv/parse";
 import { convertJsonToTextData, parsedCsvToJson, readFile } from "./convert.ts";
 import type { InputUserDictionary } from "./model.ts";
 
@@ -84,6 +85,30 @@ describe("IMEごとのユーザー辞書データに変換", () => {
   it("macOS IME形式に変換する", () => {
     expect(convertJsonToTextData(INPUT, "macOS IME")).toBe(
       "あそまかといか,遊馬賀樋香,人名\nあそまか,遊馬賀,姓\nといか,樋香,名\nかかない,書かない,カ行五段\n",
+    );
+  });
+  it("macOS IME形式では半角のカンマ、引用符、空白を含む項目を引用符で囲む", () => {
+    const input: InputUserDictionary[] = [
+      { ...INPUT[0], type: "普通名詞", reading: "せんえん", word: "1,000円" },
+      { ...INPUT[0], type: "記号", reading: "せい", word: 'say "hi"' },
+      { ...INPUT[0], type: "記号", reading: "いんち", word: '12"' },
+      { ...INPUT[0], type: "地名", reading: "にゅーよーく", word: "New York" },
+    ];
+    const output = convertJsonToTextData(input, "macOS IME");
+    expect(output).toBe(
+      'せんえん,"1,000円",普通名詞\nせい,"say ""hi""",その他の固有名詞\nいんち,"12""",その他の固有名詞\nにゅーよーく,"New York",単純地名\n',
+    );
+    expect(parse(output)).toEqual([
+      ["せんえん", "1,000円", "普通名詞"],
+      ["せい", 'say "hi"', "その他の固有名詞"],
+      ["いんち", '12"', "その他の固有名詞"],
+      ["にゅーよーく", "New York", "単純地名"],
+    ]);
+  });
+  it("TSV形式では半角のカンマ、引用符、空白をそのまま出力する", () => {
+    const input = [{ ...INPUT[0], word: 'Hello, "world"' }];
+    expect(convertJsonToTextData(input, "Google IME")).toBe(
+      'あそまかといか\tHello, "world"\t人名\n',
     );
   });
   it("Microsoft IME形式に変換する", () => {
